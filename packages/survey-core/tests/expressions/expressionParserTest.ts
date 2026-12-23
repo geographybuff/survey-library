@@ -502,14 +502,39 @@ describe("Expressions", () => {
     expect(runner.runValues(values), "a value is undefined").toBeNull();
   });
   test("Run dateAdd() for years", () => {
-    const d1 = new Date("2020-02-29");
+    const d1 = new Date("2020-02-29T00:00:00");
     const values = { d1: d1 };
     var runner = new ExpressionRunner("dateAdd({d1}, 2, 'years')");
-    expect(runner.runValues(values), "March 1, 2022").toEqual(new Date("2022-03-01"));
+    expect(runner.runValues(values), "February 28, 2022").toEqual(new Date("2022-02-28T00:00:00"));
     runner = new ExpressionRunner("dateAdd({d1}, -2, 'years')");
-    expect(runner.runValues(values), "March 1, 2018").toEqual(new Date("2018-03-01"));
+    expect(runner.runValues(values), "February 28, 2018").toEqual(new Date("2018-02-28T00:00:00"));
     (<any>values).d1 = undefined;
     expect(runner.runValues(values), "a value is undefined").toBeNull();
+  });
+  function checkDateAdd(date: string, amount: number, interval: string, expected: string): void {
+    const runner = new ExpressionRunner("dateAdd({d1}, {n}, '" + interval + "')");
+    expect(runner.runValues({ d1: date, n: amount }), date + ", " + amount + " " + interval).toEqual(new Date(expected));
+  }
+  test("dateAdd() for months returns the last day of a shorter month", () => {
+    checkDateAdd("2027-01-31", 1, "months", "2027-02-28T00:00:00");
+    checkDateAdd("2028-01-31", 1, "months", "2028-02-29T00:00:00");
+    checkDateAdd("2026-11-30", 3, "months", "2027-02-28T00:00:00");
+    checkDateAdd("2028-02-29", 12, "months", "2029-02-28T00:00:00");
+    checkDateAdd("2027-01-31T14:30:00", 1, "months", "2027-02-28T14:30:00");
+  });
+  test("dateAdd() for negative months returns the last day of a shorter month", () => {
+    checkDateAdd("2027-03-31", -1, "months", "2027-02-28T00:00:00");
+    checkDateAdd("2027-01-31", -2, "months", "2026-11-30T00:00:00");
+  });
+  test("dateAdd() for years returns February 28 when the target year has no February 29", () => {
+    checkDateAdd("2028-02-29", 1, "years", "2029-02-28T00:00:00");
+    checkDateAdd("2028-02-29", -1, "years", "2027-02-28T00:00:00");
+  });
+  test("dateAdd() keeps the day when the target month has it", () => {
+    checkDateAdd("2027-02-28", 1, "months", "2027-03-28T00:00:00");
+    checkDateAdd("2027-01-31", 2, "months", "2027-03-31T00:00:00");
+    checkDateAdd("2028-02-29", 4, "years", "2032-02-29T00:00:00");
+    checkDateAdd("2027-01-31", 1, "days", "2027-02-01T00:00:00");
   });
   test("Run dateAdd() for hours", () => {
     const d1 = new Date("2026-02-28T00:00:00");

@@ -878,6 +878,7 @@ function dateAdd(params: any[]): any {
   if (isNaN(valToAdd)) return null;
   const date = createDate("function-dateAdd", params[0]);
   const interval = params[2] || "days";
+  const day = date.getDate();
   if (interval === "days") {
     date.setDate(date.getDate() + valToAdd);
   }
@@ -886,6 +887,10 @@ function dateAdd(params: any[]): any {
   }
   if (interval === "years") {
     date.setFullYear(date.getFullYear() + valToAdd);
+  }
+  // The target month can be shorter: January 31 + 1 month is the last day of February, not March 3.
+  if ((interval === "months" || interval === "years") && date.getDate() !== day) {
+    date.setDate(0);
   }
   if (interval === "hours") {
     date.setHours(date.getHours() + valToAdd);
